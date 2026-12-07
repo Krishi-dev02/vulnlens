@@ -55,3 +55,6 @@ export ANTHROPIC_API_KEY=your_key
 - Authenticated scans (session cookie input)
 - JSON/PDF report export
 - More error signatures and a plugin system for checks
+
+## License
+MIT. See the LICENSE file. Provided for educational and defensive security purposes.
