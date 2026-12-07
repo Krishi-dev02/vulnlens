@@ -1,5 +1,16 @@
 # VulnLens
 
+> ⚠️ **For educational and authorized security testing only.**
+
+## Disclaimer
+VulnLens is built for learning and for testing applications **you own or have explicit written permission to test**. Scanning systems without authorization is illegal in many countries. The author is not responsible for misuse or any damage caused by this tool. By using it, you agree you are solely responsible for your actions.
+
+## Responsible use
+- Only scan your own apps, local test environments, or targets you have written permission for.
+- Do not use the POST-form option on production systems.
+- Found a vulnerability in someone else's site? Report it to them responsibly. Don't exploit it.
+
+
 A live, **defensive** web vulnerability scanner with a streaming UI. Point it at an app **you own**, watch the scan run in real time, and get a fix suggestion for every finding.
 
 > Only scan systems you own or have written permission to test. Unauthorized scanning is illegal in most countries.
