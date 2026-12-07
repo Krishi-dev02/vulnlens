@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VulnLens</title>
+<style>
+  :root{--bg:#0d1117;--card:#161b22;--line:#30363d;--txt:#e6edf3;--mut:#8b949e;--acc:#2f81f7}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--txt);font:15px system-ui,sans-serif}
+  main{max-width:900px;margin:0 auto;padding:24px 16px}
+  h1{margin:0 0 4px} .mut{color:var(--mut)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:16px 0}
+  input[type=text]{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--txt)}
+  button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;margin-top:10px}
+  code{background:var(--bg);padding:2px 6px;border-radius:4px;word-break:break-all}
+  #log{height:160px;overflow:auto;font:12px monospace;color:var(--mut);white-space:pre-wrap}
+  .f{border-left:4px solid var(--mut);padding:8px 12px;margin:10px 0;background:var(--bg);border-radius:6px}
+  .Critical{border-color:#ff4d4f}.High{border-color:#fa8c16}.Medium{border-color:#fadb14}.Low{border-color:#52c41a}
+  .tag{font-size:12px;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <h1>VulnLens</h1>
+  <div class="mut">Live, non-destructive security scanner. Only scan apps you own or have permission to test.</div>
+
+  <div class="card">
+    <label>Target URL</label>
+    <input id="target" type="text" placeholder="http://localhost:3000 or https://yoursite.com">
+    <p class="mut">For non-local sites, upload a file at
+      <code id="path">/.well-known/vulnlens-&lt;token&gt;.txt</code> containing exactly
+      <code id="token"></code> to prove ownership.</p>
+    <label><input type="checkbox" id="post"> Also test POST forms (may create/change data. Use a test environment)</label><br>
+    <button id="go">Start live scan</button>
+  </div>
+
+  <div class="card"><b>Live log</b><div id="log"></div></div>
+  <div class="card"><b>Findings (<span id="count">0</span>)</b><div id="findings"></div>
+    <button id="ai" style="display:none">Explain &amp; suggest fixes with AI</button>
+    <div id="aiout" style="white-space:pre-wrap;margin-top:10px"></div>
+  </div>
+</main>
+<script>
+const found = [];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let token = "";
+fetch("/api/token").then(r=>r.json()).then(d=>{token=d.token;$("token").textContent=token;$("path").textContent="/.well-known/vulnlens-"+token+".txt"});
+
+$("go").onclick = () => {
+  found.length = 0; $("findings").innerHTML = ""; $("log").textContent = ""; $("count").textContent = 0;
+  const url = `/api/scan?target=${encodeURIComponent($("target").value)}&token=${token}&test_post=${$("post").checked}`;
+  const es = new EventSource(url);
+  es.onmessage = m => {
+    const e = JSON.parse(m.data);
+    if (e.type === "log") { $("log").textContent += e.message + "\n"; $("log").scrollTop = 1e9; }
+    if (e.type === "finding") {
+      found.push(e); $("count").textContent = found.length;
+      $("findings").insertAdjacentHTML("beforeend",
+        `<div class="f ${e.severity}"><span class="tag">${e.severity}</span> ${esc(e.title)}<br>
+         <span class="mut">${esc(e.url)}</span><br>${esc(e.detail)}<br>
+         <b>Fix:</b> ${esc(e.fix)}${e.evidence ? `<br><code>${esc(e.evidence)}</code>` : ""}</div>`);
+      $("ai").style.display = "inline-block";
+    }
+    if (e.type === "done") { es.close(); $("log").textContent += e.error ? "Scan stopped.\n" : "Scan complete.\n"; }
+  };
+  es.onerror = () => es.close();
+};
+
+$("ai").onclick = async () => {
+  $("aiout").textContent = "Thinking...";
+  const r = await fetch("/api/explain", {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({findings: found})});
+  $("aiout").textContent = (await r.json()).text;
+};
+</script>
+</body>
+</html>

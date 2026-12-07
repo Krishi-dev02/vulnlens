@@ -1,0 +1,46 @@
+# VulnLens
+
+A live, **defensive** web vulnerability scanner with a streaming UI. Point it at an app **you own**, watch the scan run in real time, and get a fix suggestion for every finding.
+
+> Only scan systems you own or have written permission to test. Unauthorized scanning is illegal in most countries.
+
+## What it checks
+- Reflected XSS (harmless canary payload)
+- Error-based SQL injection (single-quote probe, looks for DB error text)
+- Open redirects
+- Missing security headers (CSP, HSTS, X-Frame-Options, etc.)
+- Weak cookie flags (Secure / HttpOnly / SameSite)
+- CORS misconfiguration (reflected origin + credentials)
+- Exposed files (`.env`, `.git/HEAD`, `phpinfo.php`, `server-status`, `.DS_Store`)
+- Version disclosure (`Server`, `X-Powered-By`)
+
+## Built-in safety
+- **Ownership check**: localhost/private IPs are allowed; any public site must serve a token file at `/.well-known/vulnlens-<token>.txt`.
+- Safe canary payloads only. No data extraction, no destructive payloads.
+- GET only by default; POST forms need an explicit opt-in checkbox.
+- Rate limited (0.2s between requests) and limited to 30 pages.
+- Server binds to `127.0.0.1` only.
+
+## Run
+```bash
+pip install -r requirements.txt
+python server.py
+# open http://127.0.0.1:8000
+```
+
+Optional AI explanations of findings (risk in plain language + code fix):
+```bash
+export ANTHROPIC_API_KEY=your_key
+```
+
+## Project layout
+- `scanner.py`: scan engine (async, streams events)
+- `server.py`: FastAPI app, Server-Sent Events for the live log
+- `ai.py`: optional AI explainer
+- `static/index.html`: UI
+
+## Ideas to extend
+- Stored XSS and CSRF-token checks
+- Authenticated scans (session cookie input)
+- JSON/PDF report export
+- More error signatures and a plugin system for checks

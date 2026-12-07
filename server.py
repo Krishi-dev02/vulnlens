@@ -1,0 +1,52 @@
+"""VulnLens web UI + live streaming API. Run locally: python server.py"""
+import json
+import secrets
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.responses import FileResponse, StreamingResponse
+from pydantic import BaseModel
+
+from ai import explain
+from scanner import Scanner
+
+app = FastAPI(title="VulnLens")
+STATIC = Path(__file__).parent / "static"
+
+
+@app.get("/")
+def index():
+    return FileResponse(STATIC / "index.html")
+
+
+@app.get("/api/token")
+def token():
+    return {"token": secrets.token_hex(8)}
+
+
+@app.get("/api/scan")
+async def scan(target: str, token: str, test_post: bool = False):
+    scanner = Scanner(target, token, test_post=test_post)
+
+    async def stream():
+        async for ev in scanner.run():
+            yield f"data: {json.dumps(ev)}\n\n"
+
+    return StreamingResponse(stream(), media_type="text/event-stream")
+
+
+class ExplainReq(BaseModel):
+    findings: list[dict]
+    stack: str = "unknown"
+
+
+@app.post("/api/explain")
+def explain_endpoint(req: ExplainReq):
+    return {"text": explain(req.findings, req.stack)}
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    # Bound to localhost on purpose: don't expose this scanner publicly.
+    uvicorn.run(app, host="127.0.0.1", port=8000)
