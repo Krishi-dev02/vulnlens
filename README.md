@@ -66,3 +66,12 @@ export ANTHROPIC_API_KEY=your_key
 
 ## License
 MIT. See the LICENSE file. Provided for educational and defensive security purposes.
+
+## Who this is for
+
+- Developers who want to sanity-check their own web app before shipping
+- Students learning web application security with a tool that explains every finding
+
+## Related projects
+
+More security tools by the same author: [LogSentry](https://github.com/Krishi-dev02/logsentry) (SSH attack detection), [AetherSOC](https://github.com/Krishi-dev02/AetherSOC) (local AI SOC), [SilverTongue](https://github.com/Krishi-dev02/Silvertongue) (LLM security lab).
