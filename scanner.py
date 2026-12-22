@@ -60,7 +60,24 @@ FIXES = {
     "files": "Remove the file from the web root and block it in your server config. Rotate any secrets it contained.",
     "cors": "Never reflect arbitrary Origins with credentials. Use an explicit allow-list.",
     "info": "Hide version banners (Server, X-Powered-By) in your server config.",
+
+    "csrf": "Add a per-session anti-CSRF token to every state-changing form and verify it server-side; also set SameSite=Lax or Strict on session cookies.",
 }
+
+
+# Field names that suggest a form carries an anti-CSRF token.
+
+CSRF_FIELD_HINTS = ("csrf", "xsrf", "authenticity_token", "_token", "requestverificationtoken")
+
+
+def form_has_csrf_token(form) -> bool:
+    """True if a BeautifulSoup <form> has a hidden anti-CSRF token field."""
+
+    for inp in form.find_all("input"):
+        name = (inp.get("name") or "").lower()
+        if any(hint in name for hint in CSRF_FIELD_HINTS):
+            return True
+    return False
 
 
 def _is_private_host(host: str) -> bool:
@@ -89,6 +106,8 @@ class Scanner:
         self.delay = delay
         self._seen = set()
 
+        self.findings = []
+
     # ---------- helpers ----------
     @staticmethod
     def _ev(kind, **kw):
@@ -102,6 +121,10 @@ class Scanner:
             "finding", severity=severity, title=title, url=url,
             detail=detail, fix=FIXES[fix_key], evidence=evidence[:300],
         )
+
+        self.findings.append(event)
+
+        return event
 
     async def _req(self, client, method, url, **kw):
         await asyncio.sleep(self.delay)
@@ -128,7 +151,7 @@ class Scanner:
             ok, msg = await self.authorize(client)
             yield self._ev("log", message=msg)
             if not ok:
-                yield self._ev("done", error=True)
+                yield self._ev("done", error=True, report=self.report())
                 return
 
             yield self._ev("log", message="Checking security headers, cookies and CORS...")
@@ -150,7 +173,14 @@ class Scanner:
                     yield self._ev("log", message=f"Testing parameter '{name}' on {url}")
                     async for e in self.test_param(client, method, url, params, name):
                         yield e
-            yield self._ev("done", error=False)
+            yield self._ev("done", error=False, report=self.report())
+
+    def report(self) -> dict:
+        """JSON-serializable summary of the scan so far (for export)."""
+
+        from report import build_report
+
+        return build_report(self.target, self.findings)
 
     # ---------- checks ----------
     async def check_passive(self, client):

@@ -4,10 +4,11 @@ import secrets
 from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
 from ai import explain
+from report import build_report
 from scanner import Scanner
 
 app = FastAPI(title="VulnLens")
@@ -38,6 +39,23 @@ async def scan(target: str, token: str, test_post: bool = False):
 class ExplainReq(BaseModel):
     findings: list[dict]
     stack: str = "unknown"
+
+
+class ReportReq(BaseModel):
+
+    target: str
+
+    findings: list[dict]
+
+
+@app.post("/api/report")
+def report_endpoint(req: ReportReq):
+    """Downloadable JSON report for a finished scan."""
+
+    return JSONResponse(
+        build_report(req.target, req.findings),
+        headers={"Content-Disposition": 'attachment; filename="vulnlens-report.json"'},
+    )
 
 
 @app.post("/api/explain")

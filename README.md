@@ -25,6 +25,10 @@ A live, **defensive** web vulnerability scanner with a streaming UI. Point it at
 - Exposed files (`.env`, `.git/HEAD`, `phpinfo.php`, `server-status`, `.DS_Store`)
 - Version disclosure (`Server`, `X-Powered-By`)
 
+- POST forms without an anti-CSRF token (passive check, nothing is submitted)
+
+- JSON report export (`POST /api/report`, and a `report` summary in the final scan event)
+
 ## Built-in safety
 - **Ownership check**: localhost/private IPs are allowed; any public site must serve a token file at `/.well-known/vulnlens-<token>.txt`.
 - Safe canary payloads only. No data extraction, no destructive payloads.
@@ -48,6 +52,10 @@ export ANTHROPIC_API_KEY=your_key
 - `scanner.py`: scan engine (async, streams events)
 - `server.py`: FastAPI app, Server-Sent Events for the live log
 - `ai.py`: optional AI explainer
+
+- `report.py`: JSON report builder (severity counts + findings)
+
+- `tests/`: tests for report export and the CSRF-token check (`python -m pytest tests/`)
 - `static/index.html`: UI
 
 ## Ideas to extend
