@@ -75,3 +75,7 @@ MIT. See the LICENSE file. Provided for educational and defensive security purpo
 ## Related projects
 
 More security tools by the same author: [LogSentry](https://github.com/Krishi-dev02/logsentry) (SSH attack detection), [AetherSOC](https://github.com/Krishi-dev02/AetherSOC) (local AI SOC), [SilverTongue](https://github.com/Krishi-dev02/Silvertongue) (LLM security lab).
+
+## Educational use
+
+Built for learning how common web vulnerabilities are detected. Only scan websites you own or have explicit permission to test.
