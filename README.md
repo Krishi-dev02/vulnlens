@@ -79,3 +79,7 @@ More security tools by the same author: [LogSentry](https://github.com/Krishi-de
 ## Educational use
 
 Built for learning how common web vulnerabilities are detected. Only scan websites you own or have explicit permission to test.
+
+## Reading a scan report
+
+Findings are grouped by severity, so start with the highest-severity items and work down. The JSON export (`POST /api/report`) carries the same severity counts and findings in machine-readable form, which makes it easy to diff two scans of your own app and confirm a fix actually landed. Re-scan after every fix — a finding disappearing from the report is the proof, not just the code change.
