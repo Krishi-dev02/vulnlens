@@ -28,6 +28,7 @@ A live, **defensive** web vulnerability scanner with a streaming UI. Point it at
 - POST forms without an anti-CSRF token (passive check, nothing is submitted)
 
 - JSON report export (`POST /api/report`, and a `report` summary in the final scan event)
+- Stored XSS canary check, authenticated scans via session cookie, PDF export (`POST /api/report/pdf`)
 
 ## Built-in safety
 - **Ownership check**: localhost/private IPs are allowed; any public site must serve a token file at `/.well-known/vulnlens-<token>.txt`.
@@ -58,11 +59,18 @@ export ANTHROPIC_API_KEY=your_key
 - `tests/`: tests for report export and the CSRF-token check (`python -m pytest tests/`)
 - `static/index.html`: UI
 
-## Ideas to extend
-- Stored XSS and CSRF-token checks
-- Authenticated scans (session cookie input)
-- JSON/PDF report export
-- More error signatures and a plugin system for checks
+## Roadmap
+- [x] CSRF-token checks
+- [x] Stored XSS canary check (POST opt-in, re-GET verification)
+- [x] Authenticated scans (session cookie input)
+- [x] JSON report export
+- [x] PDF report export (`POST /api/report/pdf`, dependency-free)
+- [x] Expanded database error signatures (`signatures.py`)
+- [x] Plugin-style check registry (`checks.py`, `GET /api/checks`)
+- [ ] Scheduled re-scans with diff alerts
+- [ ] SARIF export for CI tools
+
+Educational use only: only scan systems you own or have explicit written permission to test.
 
 ## License
 MIT. See the LICENSE file. Provided for educational and defensive security purposes.
