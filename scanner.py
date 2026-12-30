@@ -18,24 +18,7 @@ from bs4 import BeautifulSoup
 
 UA = "VulnLens/0.1 (authorized security scan)"
 
-SQL_ERRORS = re.compile(
-    "|".join(
-        [
-            r"you have an error in your sql syntax",
-            r"warning: mysql",
-            r"unclosed quotation mark",
-            r"quoted string not properly terminated",
-            r"pg_query\(\)",
-            r"postgresql.{0,40}error",
-            r"sqlite3?\.operationalerror",
-            r"sqlite error",
-            r"\bora-\d{5}\b",
-            r"odbc.{0,40}driver",
-            r"syntax error at or near",
-        ]
-    ),
-    re.I,
-)
+from signatures import SQL_ERRORS, detect_sql_error
 
 REDIRECT_PARAMS = {
     "next", "url", "redirect", "redirect_url", "return", "return_url",
@@ -117,13 +100,11 @@ class Scanner:
         if key in self._seen:
             return None
         self._seen.add(key)
-        return self._ev(
+        event = self._ev(
             "finding", severity=severity, title=title, url=url,
             detail=detail, fix=FIXES[fix_key], evidence=evidence[:300],
         )
-
         self.findings.append(event)
-
         return event
 
     async def _req(self, client, method, url, **kw):
@@ -306,10 +287,11 @@ class Scanner:
         # Error-based SQL injection: single quote and look for DB error text
         r = await self._send(client, method, url, {**params, name: params[name] + "'"})
         if r is not None:
+            hit = detect_sql_error(r.text)
             m = SQL_ERRORS.search(r.text)
-            if m and not SQL_ERRORS.search(base_text):
+            if hit and not SQL_ERRORS.search(base_text):
                 f = self._finding(("sqli", url, name), "Critical", "Possible SQL injection", url,
-                                  f"A single quote in '{name}' triggered a database error.",
+                                  f"A single quote in '{name}' triggered a {hit[0]} database error.",
                                   "sqli", m.group(0))
                 if f:
                     yield f
