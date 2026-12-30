@@ -4,10 +4,11 @@ import secrets
 from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
 from ai import explain
+from pdf_report import build_pdf_report
 from report import build_report
 from scanner import Scanner
 
@@ -26,8 +27,8 @@ def token():
 
 
 @app.get("/api/scan")
-async def scan(target: str, token: str, test_post: bool = False):
-    scanner = Scanner(target, token, test_post=test_post)
+async def scan(target: str, token: str, test_post: bool = False, session_cookie: str = ""):
+    scanner = Scanner(target, token, test_post=test_post, session_cookie=session_cookie)
 
     async def stream():
         async for ev in scanner.run():
@@ -56,6 +57,14 @@ def report_endpoint(req: ReportReq):
         build_report(req.target, req.findings),
         headers={"Content-Disposition": 'attachment; filename="vulnlens-report.json"'},
     )
+
+
+@app.post("/api/report/pdf")
+def report_pdf_endpoint(req: ReportReq):
+    """Downloadable PDF report (educational use; scan only your own apps)."""
+    return Response(build_pdf_report(build_report(req.target, req.findings)),
+                    media_type="application/pdf",
+                    headers={"Content-Disposition": 'attachment; filename="vulnlens-report.pdf"'})
 
 
 @app.post("/api/explain")

@@ -77,7 +77,8 @@ def _is_private_host(host: str) -> bool:
 
 class Scanner:
     def __init__(self, target: str, token: str, test_post: bool = False,
-                 max_pages: int = 30, delay: float = 0.2):
+                 max_pages: int = 30, delay: float = 0.2,
+                 session_cookie: str = ""):
         if not target.startswith(("http://", "https://")):
             target = "http://" + target
         self.target = target.rstrip("/")
@@ -89,6 +90,8 @@ class Scanner:
         self.delay = delay
         self._seen = set()
 
+        # Authenticated scans: cookie for an app you own / may test.
+        self.session_cookie = session_cookie.strip()
         self.findings = []
 
     # ---------- helpers ----------
@@ -127,7 +130,8 @@ class Scanner:
     # ---------- main ----------
     async def run(self):
         async with httpx.AsyncClient(
-            headers={"User-Agent": UA}, timeout=10, follow_redirects=True, verify=True
+            headers={"User-Agent": UA, **({"Cookie": self.session_cookie} if self.session_cookie else {})},
+            timeout=10, follow_redirects=True, verify=True
         ) as client:
             ok, msg = await self.authorize(client)
             yield self._ev("log", message=msg)
