@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from pydantic import BaseModel
 
 from ai import explain
+from checks import all_checks
 from pdf_report import build_pdf_report
 from report import build_report
 from scanner import Scanner
@@ -19,6 +20,12 @@ STATIC = Path(__file__).parent / "static"
 @app.get("/")
 def index():
     return FileResponse(STATIC / "index.html")
+
+
+@app.get("/api/checks")
+def list_checks():
+    """What this scanner checks (educational use; own apps only)."""
+    return {"checks": all_checks()}
 
 
 @app.get("/api/token")
