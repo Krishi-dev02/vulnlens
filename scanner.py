@@ -19,6 +19,7 @@ from bs4 import BeautifulSoup
 UA = "VulnLens/0.1 (authorized security scan)"
 
 from signatures import SQL_ERRORS, detect_sql_error
+from stored_xss import is_stored_unescaped, make_canary, stored_payload
 
 REDIRECT_PARAMS = {
     "next", "url", "redirect", "redirect_url", "return", "return_url",
@@ -157,6 +158,8 @@ class Scanner:
                 for name in params:
                     yield self._ev("log", message=f"Testing parameter '{name}' on {url}")
                     async for e in self.test_param(client, method, url, params, name):
+                        yield e
+                    async for e in self.check_stored_xss(client, method, url, params, name):
                         yield e
             yield self._ev("done", error=False, report=self.report())
 
@@ -314,3 +317,18 @@ class Scanner:
                                   "redirect", r.headers.get("location"))
                 if f:
                     yield f
+
+    async def check_stored_xss(self, client, method, url, params, name):
+        """POST a harmless canary, then re-GET the page: if it returns
+        unescaped later, it was stored. Only for apps you own."""
+        if method != "POST":
+            return
+        canary = make_canary(self.token)
+        await self._send(client, method, url, {**params, name: stored_payload(canary)})
+        r = await self._req(client, "GET", url)
+        if r is not None and is_stored_unescaped(r.text, canary):
+            f = self._finding(("stored-xss", url, name), "High", "Stored XSS", url,
+                              f"Parameter '{name}' was stored and shown back unescaped.",
+                              "xss", stored_payload(canary))
+            if f:
+                yield f
